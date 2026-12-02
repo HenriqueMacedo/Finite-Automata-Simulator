@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulador de Autômatos Finitos</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mark" aria-hidden="true">Σ</div>
+    <div><p class="eyebrow">TEORIA DA COMPUTAÇÃO</p><h1>Simulador de Autômatos</h1></div>
+    <span class="top-tag">AFD · AFN</span>
+  </header>
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">LABORATÓRIO INTERATIVO</p><h2>Construa. Execute. Entenda.</h2>
+        <p>Configure um autômato e acompanhe a leitura de cada símbolo. No AFN, o simulador mantém todos os caminhos possíveis.</p></div>
+      <div class="intro-symbol" aria-hidden="true">{ q₀ → q₁ }</div>
+    </section>
+
+    <form method="post" class="main-form">
+      <section class="panel config-panel" aria-labelledby="config-title">
+        <div class="section-heading"><div><span class="step-number">01</span><h2 id="config-title">Defina o autômato</h2></div>
+          <button class="button button-quiet" type="submit" name="action" value="example">Carregar exemplo “termina em 01”</button></div>
+        <div class="form-grid">
+          <label class="field">Modelo
+            <select name="model"><option value="AFD" {% if automaton.type == 'AFD' %}selected{% endif %}>AFD — determinístico</option><option value="AFN" {% if automaton.type == 'AFN' %}selected{% endif %}>AFN — não determinístico</option></select>
+          </label>
+          <label class="field">Alfabeto <span class="hint">símbolos separados por vírgula</span>
+            <input name="alphabet" value="{{ automaton.alphabet|join(', ') }}" autocomplete="off" placeholder="Ex.: 0, 1">
+          </label>
+          <label class="field">Estados <span class="hint">nomes separados por vírgula</span>
+            <input name="states" value="{{ automaton.states|join(', ') }}" autocomplete="off" placeholder="Ex.: q0, q1, q2">
+          </label>
+          <label class="field">Estado inicial
+            <select name="initial">
+              {% for state in automaton.states %}<option value="{{ state }}" {% if state == automaton.initial %}selected{% endif %}>{{ state }}</option>{% endfor %}
+            </select>
+          </label>
+        </div>
+        <fieldset class="accepting-field"><legend>Estados de aceitação</legend><div class="check-list">
+          {% for state in automaton.states %}<label class="state-check"><input type="checkbox" name="accepting" value="{{ state }}" {% if state in automaton.accepting %}checked{% endif %}>{{ state }}</label>{% endfor %}
+        </div></fieldset>
+        <div class="transition-heading"><div><h3>Transições</h3><p>{% if automaton.type == 'AFD' %}Para cada estado e símbolo, indique exatamente um destino.{% else %}Informe zero, um ou vários destinos separados por vírgula; vazio significa sem transição.{% endif %}</p></div>
+          <button class="button button-secondary" type="submit" name="action" value="table">Atualizar tabela</button></div>
+        {% if automaton.states and automaton.alphabet %}
+        <div class="table-wrap"><table class="transition-table"><thead><tr><th>Estado</th>{% for symbol in automaton.alphabet %}<th>Com {{ symbol }}</th>{% endfor %}</tr></thead><tbody>
+          {% for i in range(automaton.states|length) %}{% set state = automaton.states[i] %}<tr><td class="state-label">{{ state }}</td>{% for j in range(automaton.alphabet|length) %}{% set symbol = automaton.alphabet[j] %}<td><input aria-label="Destino de {{ state }} com {{ symbol }}" name="transition_{{ i }}_{{ j }}" value="{{ matrix[i][j]|join(', ') }}" placeholder="{% if automaton.type == 'AFD' %}destino{% else %}destinos{% endif %}"></td>{% endfor %}</tr>{% endfor %}
+        </tbody></table></div>
+        {% else %}<p class="empty-note">Informe estados e alfabeto e clique em “Atualizar tabela”.</p>{% endif %}
+
+        <div class="message {{ message_type }}" role="status" aria-live="polite">{{ message }}</div>
+      </section>
+
+      <section class="panel run-panel" aria-labelledby="run-title">
+        <div class="section-heading"><div><span class="step-number">02</span><h2 id="run-title">Execute uma palavra</h2></div><span class="live-dot">SIMULAÇÃO</span></div>
+        <div class="run-controls">
+          <label class="field word-field">Palavra de entrada <span class="hint">deixe em branco para testar ε</span>
+            <input name="word" value="{{ word }}" autocomplete="off" placeholder="Ex.: 101">
+          </label>
+          <button class="button button-primary" type="submit" name="action" value="run">Executar completa</button>
+          <button class="button button-secondary" type="submit" name="action" value="start_steps">Iniciar passo a passo</button>
+        </div>
+
+        {% if result %}
+          <div class="result-card {% if result.accepted %}accepted{% else %}rejected{% endif %}" aria-live="polite">
+            <div><div class="result-title">Palavra {{ 'aceita' if result.accepted else 'rejeitada' }}</div>
+              <div class="result-detail">{% if result.word %}Entrada: {{ result.word }}{% else %}Entrada: ε{% endif %} · Estados ao final: { {{ result.active|join(', ') if result.active else '∅' }} }</div>
+              <div class="result-detail">{% if result.accepted %}Estado(s) de aceitação alcançado(s): {{ result.accepted_states|join(', ') }}{% else %}Nenhum estado de aceitação foi alcançado.{% endif %}</div></div>
+            <span class="result-badge">{{ result.type }}</span>
+          </div>
+        {% else %}<div class="result-placeholder">Configure o autômato e execute uma palavra para ver o resultado.</div>{% endif %}
+
+        {% if trace %}<div class="trace-list">{% for row in trace %}<div class="trace-row"><span class="symbol">{{ loop.index }}. “{{ row.symbol }}”</span><code>antes: { {{ row.before|join(', ') if row.before else '∅' }} }</code><code>depois: { {{ row.after|join(', ') if row.after else '∅' }} }</code></div>{% endfor %}</div>{% endif %}
+        {% if step_state %}<div class="step-controls">
+          {% if step_state.index < step_state.word|length %}<button class="button button-primary" type="submit" name="action" value="next_step">Avançar símbolo</button>{% endif %}
+          <button class="button button-quiet" type="submit" name="action" value="reset_steps">Reiniciar percurso</button>
+          <span>Símbolo {{ step_state.index }} de {{ step_state.word|length }}</span>
+        </div>{% endif %}
+      </section>
+    </form>
+    <footer><span>Universidade SENAI CIMATEC · Engenharia da Computação</span><span>Teoria da Computação</span></footer>
+  </main>
+</body>
+</html>

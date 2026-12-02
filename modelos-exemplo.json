@@ -1,0 +1,27 @@
+{
+  "descricao": "Autômatos que reconhecem palavras binárias terminadas em 01. Cada símbolo consome um caractere.",
+  "afd": {
+    "modelo": "AFD",
+    "alfabeto": ["0", "1"],
+    "estados": ["q0", "q1", "q2"],
+    "inicial": "q0",
+    "aceitacao": ["q2"],
+    "transicoes": {
+      "q0": {"0": ["q1"], "1": ["q0"]},
+      "q1": {"0": ["q1"], "1": ["q2"]},
+      "q2": {"0": ["q1"], "1": ["q0"]}
+    }
+  },
+  "afn": {
+    "modelo": "AFN",
+    "alfabeto": ["0", "1"],
+    "estados": ["q0", "q1", "q2"],
+    "inicial": "q0",
+    "aceitacao": ["q2"],
+    "transicoes": {
+      "q0": {"0": ["q0", "q1"], "1": ["q0"]},
+      "q1": {"0": [], "1": ["q2"]},
+      "q2": {"0": [], "1": []}
+    }
+  }
+}
