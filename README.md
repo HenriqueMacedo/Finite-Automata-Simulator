@@ -2,6 +2,11 @@
 
 Aplicação web para configurar e simular autômatos finitos determinísticos (AFD) e não determinísticos (AFN). A lógica de cadastro, validação e simulação está em Python; as páginas são escritas em HTML e o estilo em CSS. Flask conecta essas partes e mantém o estado da execução passo a passo.
 
+## Integrantes
+- João Henrique Macêdo Sobreira da Silva
+- Pedro Burity Silva
+- Kauã Gouveia
+
 ## Objetivo
 
 Desenvolver uma aplicação web didática para construir e simular autômatos finitos determinísticos e não determinísticos, permitindo observar como cada símbolo altera o conjunto de estados ativos.
